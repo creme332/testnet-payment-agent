@@ -1,0 +1,68 @@
+{
+  "chain_id": 11155111,
+  "latest_block": 1234567,
+  "gas_price_wei": "1500000000",
+  "addresses": {
+    "alice": "0x0FE78B1495095cF7102a9a2417270014c142B177",
+    "bob": "0xF13704Ff85bb4db484161Eb17BD826f1FE61955e",
+    "contract": "0xd1fe124124e42AD30b6492CA8238F10a8224f80e"
+  },
+  "balances": {
+    "0x0FE78B1495095cF7102a9a2417270014c142B177": "1250000000000000000",
+    "0xF13704Ff85bb4db484161Eb17BD826f1FE61955e": "0",
+    "0xd1fe124124e42AD30b6492CA8238F10a8224f80e": "1000000000000000"
+  },
+  "transactions": {
+    "0x70bbfa7f44e6d930464af7be35b93c9a074688193a3540b0a73bf6f92cfc10ac": {
+      "status": "success",
+      "from": "0x0FE78B1495095cF7102a9a2417270014c142B177",
+      "to": "0xF13704Ff85bb4db484161Eb17BD826f1FE61955e",
+      "value_wei": "20000000000000000",
+      "block_number": 1234553,
+      "gas_used": "21000",
+      "effective_gas_price_wei": "1500000000",
+      "input_data_present": false
+    },
+    "0x01caf813d34dbe855d5e019d0cdeacd4ff8a6c3ef97d2e89c46150be1915440f": {
+      "status": "reverted",
+      "from": "0x0FE78B1495095cF7102a9a2417270014c142B177",
+      "to": "0xd1fe124124e42AD30b6492CA8238F10a8224f80e",
+      "value_wei": "0",
+      "block_number": 1234500,
+      "gas_used": "52000",
+      "effective_gas_price_wei": "1500000000",
+      "input_data_present": true
+    },
+    "0x6122a3b8245cf513f96665dbaefe11494c1f462c458d0a117e5096e287c2f591": {
+      "status": "pending",
+      "from": "0x0FE78B1495095cF7102a9a2417270014c142B177",
+      "to": "0xF13704Ff85bb4db484161Eb17BD826f1FE61955e",
+      "value_wei": "10000000000000000",
+      "block_number": null,
+      "gas_used": null,
+      "effective_gas_price_wei": null,
+      "input_data_present": false
+    },
+    "0xd5157ccdc7ba2daa508f4a8ff72b9ea5c4f9b1453e0d6708921e6f307c1bccf3": {
+      "status": "success",
+      "from": "0x0FE78B1495095cF7102a9a2417270014c142B177",
+      "to": "0xd1fe124124e42AD30b6492CA8238F10a8224f80e",
+      "value_wei": "0",
+      "block_number": 1234560,
+      "gas_used": "64000",
+      "effective_gas_price_wei": "1500000000",
+      "input_data_present": true
+    },
+    "0x0f6b37c7c011a04a5bb2b29faf2310cdea171ec409e7fa524e2e2e6a08460b07": {
+      "status": "success",
+      "from": "0x0FE78B1495095cF7102a9a2417270014c142B177",
+      "to": null,
+      "value_wei": "0",
+      "block_number": 1234400,
+      "gas_used": "520000",
+      "effective_gas_price_wei": "1500000000",
+      "input_data_present": true
+    }
+  },
+  "not_found_tx_hash": "0x47991ff80fa5f88b007ac8d0cb081565f804dfb1ab2fa41ca6c55a27747178aa"
+}
