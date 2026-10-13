@@ -18,7 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 ml = [
-    "transformers>=4.51,<6",
+    "transformers>=5,<6",
     "trl>=0.28,<0.30",
     "peft>=0.17,<0.21",
     "accelerate>=1",
@@ -69,3 +69,9 @@ ignore = ["E501", "B008"]
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
+
+# ML/UI libraries ship partial or no type information; treat them as Any.
+[[tool.mypy.overrides]]
+module = ["transformers.*", "trl.*", "peft.*", "datasets.*", "torch.*", "bitsandbytes.*", "gradio.*", "qrcode.*", "yaml.*", "accelerate.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
