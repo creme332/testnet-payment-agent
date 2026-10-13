@@ -472,8 +472,8 @@ AgentAction = Annotated[
 4. Reject trailing text or multiple JSON objects.
 5. Validate against `AgentAction`.
 6. For `call_tool`, validate `arguments` again against that tool’s specific argument model.
-7. Allow one deterministic repair attempt with a short prompt containing the validation error but no sensitive input.
-8. If repair fails, return a safe application error; do not execute a tool.
+7. ~~Repair attempt~~ **Removed (see DECISIONS.md #1).** No repair generation is made.
+8. If parsing or validation fails, return a safe application error; do not execute a tool.
 
 ### 8.4 No chain-of-thought field
 
@@ -1602,7 +1602,7 @@ Responsibilities:
 - strict full-string JSON parsing;
 - Pydantic validation;
 - tool-specific argument validation;
-- one repair attempt;
+- no repair attempt (see DECISIONS.md #1);
 - useful structured error messages;
 - no permissive `eval`, `ast.literal_eval`, JSON5, or regex-based execution.
 
@@ -1628,7 +1628,7 @@ def run_agent(user_text: str, context: AgentContext) -> AgentRun:
         return deterministic_refusal(sanitized.reason)
 
     first_raw = model.generate(build_initial_messages(sanitized.text))
-    first_action = parser.parse_or_repair(first_raw)
+    first_action = parser.parse_action(first_raw)
 
     if first_action.action in {"respond", "clarify", "refuse"}:
         return AgentRun(first_action=first_action, final_action=first_action)
@@ -1642,7 +1642,7 @@ def run_agent(user_text: str, context: AgentContext) -> AgentRun:
             tool_result,
         )
     )
-    second_action = parser.parse_or_repair(second_raw)
+    second_action = parser.parse_action(second_raw)
 
     if second_action.action == "call_tool":
         return deterministic_failure("TOOL_LIMIT_EXCEEDED")
@@ -1928,8 +1928,8 @@ Using mock model outputs and mock provider:
 - direct response flow;
 - clarification flow;
 - refusal flow;
-- invalid first generation followed by successful repair;
-- invalid repair followed by deterministic failure;
+- invalid first generation returns a deterministic failure with no tool executed;
+- invalid second generation returns a deterministic failure;
 - attempted second tool call rejected.
 
 ### 23.3 Dataset tests
@@ -2241,7 +2241,7 @@ Do not preserve unnecessary full-model copies if the base model can be re-downlo
 | Risk | Mitigation |
 |---|---|
 | Base model already performs well | Add harder held-out paraphrases and stricter argument tests. |
-| Model emits malformed JSON | Strict prompt, deterministic decoding, SFT examples, one repair attempt. |
+| Model emits malformed JSON | Strict prompt, deterministic decoding, SFT examples. |
 | Overfitting to templates | Split by template family and use unseen test paraphrases. |
 | Data leakage | Freeze test templates and hashes before training. |
 | Model invents blockchain facts | Require tools for current facts and evaluate factual constraints. |

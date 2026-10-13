@@ -53,4 +53,5 @@ AgentAction = Annotated[
     Field(discriminator="action"),
 ]
 
+ParsedAction = CallToolAction | RespondAction | ClarifyAction | RefuseAction
 FinalAction = RespondAction | ClarifyAction | RefuseAction
