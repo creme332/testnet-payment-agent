@@ -1,0 +1,27 @@
+# Stage A: smoke training (plan 14.1). 24 rows, 2 optimizer steps, no meaningful metrics.
+# Works on CPU/MPS (unquantized, fp32) as well as CUDA (4-bit). Output goes to artifacts/models/.
+run_label: smoke
+output_root: artifacts/smoke
+model_id: Qwen/Qwen3-0.6B
+max_length: 1536                 # post-tool rows contain the full system prompt
+max_train_rows: 24
+max_eval_rows: 8
+max_steps: 2
+learning_rate: 0.0002
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 2
+logging_steps: 1
+evaluate_during_training: false
+precision: auto
+gradient_checkpointing: true
+optim: paged_adamw_8bit          # replaced by adamw_torch when unquantized (recorded in manifest)
+seed: 42
+report_to: none
+quantization: auto
+lora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules: all-linear
+post_train_check: true

@@ -341,5 +341,29 @@ def report(
     typer.echo(f"wrote {run_dir / 'report.md'} and {results_file}")
 
 
+@app.command()
+def train(
+    config: Path = typer.Option(Path("configs/train_qwen3_1_7b.yaml"), help="Training YAML"),
+    run_id: str | None = typer.Option(None, help="Run id (default: timestamp + label)"),
+) -> None:
+    """Run QLoRA training (needs the `ml` extra; 4-bit needs a CUDA GPU)."""
+    from payment_agent.training.config import load_train_config, resolve_path
+
+    cfg_path = resolve_path(config)
+    if not cfg_path.exists():
+        raise _fail(f"config not found: {cfg_path}")
+    cfg = load_train_config(cfg_path)
+    missing = [
+        n for n in ("sft_train.jsonl", "sft_validation.jsonl") if not (DATA_DIR / n).exists()
+    ]
+    if missing:
+        raise _fail("training data missing; run `make data` first")
+    from payment_agent.training.trainer import run_training
+
+    run_dir = run_training(cfg, run_id, cfg_path)
+    typer.echo(f"training complete: {run_dir}")
+    typer.echo(f"adapter: {run_dir / 'adapter'}")
+
+
 if __name__ == "__main__":
     app()

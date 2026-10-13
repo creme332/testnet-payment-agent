@@ -1,0 +1,9 @@
+# Defaults for the CLI/UI. Environment variables (see .env.example) take precedence.
+generation:
+  do_sample: false
+  temperature: 0.0
+  max_new_tokens: 256
+  repetition_penalty: 1.0
+ui:
+  title: Testnet Payment Agent
+  banner: "Testnet only. This application cannot sign or send transactions."
