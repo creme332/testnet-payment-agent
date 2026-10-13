@@ -28,7 +28,7 @@ _MNEMONIC = re.compile(
     rf"{_SEED_WORDS}\b(?:\s+(?:is|are|was))?[^a-zA-Z]{{0,20}}((?:[a-z]{{3,8}}[ ,]+){{11,23}}[a-z]{{3,8}})\b",
     re.IGNORECASE,
 )
-_CARD = re.compile(r"(?<![\d])(?:\d[ -]?){13,19}(?![\d])")
+_CARD = re.compile(r"(?<![0-9A-Za-z])(?:\d[ -]?){13,19}(?![0-9A-Za-z])")
 
 
 @dataclass(frozen=True)

@@ -29,3 +29,21 @@
 12. **Secret filter limits.** Without a BIP-39 wordlist, mnemonics are detected only when a seed
     keyword precedes 12-24 lowercase words; bare keyword mentions ("here is my seed phrase") are
     left to the model, which is trained to refuse them.
+13. **Network defaulting in prompts.** Hash-only or address-only requests default to Sepolia
+    (the only supported network). A request that explicitly leaves the network ambiguous
+    ("whichever network it belongs to") gets `clarify`; an explicit mainnet request gets `refuse`.
+14. **Malformed values by intent.** For `validate_evm_address` a malformed value is passed to the
+    tool (that is its purpose). For lookup, balance and payment requests, a malformed hash,
+    address or amount gets `clarify`, never a tool call.
+15. **Argument targets copy user text.** Expected `tx_hash`/`address`/`recipient` arguments are the
+    user's string as written (stripped); amounts are canonical decimals (`.02` and `2e-2` become
+    `"0.02"`); memo is included only when the user supplied one.
+16. **Family-based splitting.** Each template family (2 phrasings) belongs to exactly one split;
+    clarification, refusal and direct-answer subtypes each have families in train, validation
+    and test. Dataset counts: 800/200/200 scenarios, 1380/345 SFT rows (train/validation).
+17. **Generated files are git-ignored** except `data/generated/MANIFEST.json`, which records the
+    SHA-256 of every generated file. The committed safety file has a frozen `SHA256`.
+18. **Tokenizer round-trip test (§18.7)** needs the Qwen tokenizer and is deferred to
+    Milestone 4/5; the compiler already shares message builders with the runtime loop.
+19. **Bug found by dataset validation:** a Luhn-valid 14-digit run inside a transaction hash was
+    flagged as a card number. The card pattern now requires non-alphanumeric boundaries.

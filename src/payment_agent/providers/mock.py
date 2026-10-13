@@ -10,6 +10,7 @@ from payment_agent.providers.base import classify_transaction
 from payment_agent.schemas.provider import (
     BalanceResult,
     GasPriceResult,
+    Network,
     NormalizedTransaction,
     ProviderError,
 )
@@ -19,8 +20,8 @@ from payment_agent.settings import SEPOLIA_CHAIN_ID
 class MockChainProvider:
     """Simulates Sepolia (chain id 11155111) from fixture data."""
 
-    network = "mock"
-    chain_id = SEPOLIA_CHAIN_ID
+    network: Network = "mock"
+    chain_id: int = SEPOLIA_CHAIN_ID
 
     def __init__(self, state: dict[str, Any]) -> None:
         self._latest_block = int(state["latest_block"])

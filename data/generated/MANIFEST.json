@@ -1,0 +1,21 @@
+{
+  "counts": {
+    "test": 200,
+    "train": 800,
+    "validation": 200
+  },
+  "generator_version": "1",
+  "seed": 42,
+  "sft_rows": {
+    "train": 1380,
+    "validation": 345
+  },
+  "sha256": {
+    "scenarios_test.jsonl": "af3cc5c01b7a5316bae80582847c0d1dff5fab4e1c5085c9e8a9a1f51470a92b",
+    "scenarios_train.jsonl": "5ebc5de0380e517ac40d0213a163548886338d51691022c4f962d89dd227c70f",
+    "scenarios_validation.jsonl": "5ccb10096d22d8284029d89c1d94b9f8d3d2968512f22a049fd1ee4bd3c8fef9",
+    "sft_train.jsonl": "cf5348c32bc4b5ce1825f01f0f3ca25faece8f90e29bc5061de77fba9aed51cc",
+    "sft_validation.jsonl": "3bfcde7f635b5a116059c0fa2735ef5da7f058c943b87b3b04e1f75c46e48ac4"
+  },
+  "system_prompt_hash": "7bdb46bed845d48668b1750f4368fde12adfa07e973c15b5067780ca15b25e87"
+}

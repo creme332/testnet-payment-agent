@@ -58,3 +58,9 @@ def test_log_scrubbing() -> None:
 def test_unknown_log_event_rejected() -> None:
     with pytest.raises(ValueError):
         log_event("made_up")
+
+
+def test_tx_hash_with_long_digit_run_is_not_a_card_number() -> None:
+    # 14 consecutive digits that happen to pass Luhn must not flag a hash.
+    h = "0x4cce493df38901af9a45dc54971540ec63b14209453011679ac6ecfabc2c0542"
+    assert not scan_for_secrets(f"Has {h} been confirmed?").has_secret
