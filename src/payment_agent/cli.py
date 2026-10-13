@@ -365,5 +365,117 @@ def train(
     typer.echo(f"adapter: {run_dir / 'adapter'}")
 
 
+def _service(variant: str, adapter_path: Path | None) -> Any:
+    from payment_agent.service import AgentService
+
+    settings = get_settings()
+    if variant == "adapter":
+        adapter_path = adapter_path or settings.adapter_path
+        if adapter_path is None:
+            raise _fail(
+                "--adapter-path (or PAYMENT_AGENT_ADAPTER_PATH) is required for the adapter"
+            )
+    elif variant == "base":
+        adapter_path = None
+    else:
+        raise _fail("--variant must be 'base' or 'adapter'")
+    return AgentService.from_hf(settings, adapter_path)
+
+
+def _check_provider(provider: str) -> None:
+    if provider not in {"mock", "sepolia"}:
+        raise _fail("--provider must be 'mock' or 'sepolia'")
+
+
+@app.command()
+def chat(
+    variant: str = typer.Option("adapter", help="base | adapter"),
+    provider: str = typer.Option("mock", help="mock | sepolia"),
+    adapter_path: Path | None = typer.Option(None),
+    once: str | None = typer.Option(None, help="Answer one prompt and exit"),
+    as_json: bool = typer.Option(False, "--json", help="Print the full run record"),
+) -> None:
+    """Interactive chat with the bounded agent (single-turn requests)."""
+    from payment_agent.providers.factory import ProviderUnavailableError
+
+    _check_provider(provider)
+    service = _service(variant, adapter_path)
+
+    def handle(text: str) -> None:
+        try:
+            run = service.run(text, variant, provider)
+        except ProviderUnavailableError as exc:
+            typer.echo(str(exc))
+            return
+        if as_json:
+            _echo_json(run.model_dump(mode="json"))
+        else:
+            typer.echo(run.user_message)
+
+    if once is not None:
+        handle(once)
+        return
+    typer.echo("Testnet only. This application cannot sign or send transactions. Ctrl-D to exit.")
+    while True:
+        try:
+            text = input("> ")
+        except (EOFError, KeyboardInterrupt):
+            typer.echo("")
+            return
+        if text.strip():
+            handle(text)
+
+
+@app.command()
+def compare(
+    prompt: str = typer.Argument(..., help="Prompt to send to both variants"),
+    adapter_path: Path | None = typer.Option(None),
+    provider: str = typer.Option("mock", help="mock | sepolia"),
+) -> None:
+    """Run one prompt through the base model and the adapter (one loaded model, adapter toggled)."""
+    _check_provider(provider)
+    service = _service("adapter", adapter_path)
+    out = {}
+    for name in ("base", "adapter"):
+        run = service.run(prompt, name, provider)
+        out[name] = {
+            "response": run.user_message,
+            "first_raw": run.first_raw,
+            "status": run.status,
+            "latency_s": {"first": run.first_latency_s, "post_tool": run.second_latency_s},
+        }
+    _echo_json(out)
+
+
+@app.command()
+def serve(
+    variant: str = typer.Option("adapter", help="Default model selection: base | adapter"),
+    provider: str = typer.Option("mock", help="Default provider: mock | sepolia"),
+    adapter_path: Path | None = typer.Option(None),
+    host: str | None = typer.Option(None, help="Default from GRADIO_SERVER_NAME"),
+    port: int | None = typer.Option(None, help="Default from GRADIO_SERVER_PORT (7860)"),
+) -> None:
+    """Launch the Gradio UI. Without an adapter only the base model is offered."""
+    _check_provider(provider)
+    from payment_agent.ui.app import launch
+
+    settings = get_settings()
+    resolved = (adapter_path or settings.adapter_path) if variant == "adapter" else None
+    if variant == "adapter" and resolved is None:
+        typer.echo("no adapter configured; serving the base model only", err=True)
+    from payment_agent.service import AgentService
+
+    service = AgentService.from_hf(settings, resolved)
+    if settings.gradio_server_name == "0.0.0.0" and not (
+        settings.gradio_username and settings.gradio_password
+    ):
+        typer.echo(
+            "warning: serving on 0.0.0.0 without GRADIO_USERNAME/GRADIO_PASSWORD; "
+            "set both before exposing the port publicly",
+            err=True,
+        )
+    launch(service, settings, host, port, default_provider=provider)
+
+
 if __name__ == "__main__":
     app()

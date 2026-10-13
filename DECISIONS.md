@@ -47,3 +47,62 @@
     Milestone 4/5; the compiler already shares message builders with the runtime loop.
 19. **Bug found by dataset validation:** a Luhn-valid 14-digit run inside a transaction hash was
     flagged as a card number. The card pattern now requires non-alphanumeric boundaries.
+20. **Milestones 4-7 were implemented without a GPU** and verified on CPU/Apple silicon with
+    Qwen3-0.6B (real 2-step smoke training, adapter reload, base and adapter evaluation, chat,
+    compare, and the Gradio server with auth). The 1.7B 4-bit path and the real runs are pending on
+    RunPod. M4 and M6 share one commit because the evaluator is variant-agnostic.
+21. **Pre-tokenized SFT rows.** Training feeds TRL `input_ids` and `completion_mask` built by
+    `training/compile.py` instead of letting TRL apply the chat template. This pins
+    `enable_thinking=False` (empty think block in the prompt) and makes the completion exactly the
+    action JSON plus `<|im_end|>`. Inference uses the same `encode_prompt`. A round-trip test (real
+    Qwen tokenizer plus TRL's collator) checks that the completion appears once, prompt labels are
+    -100, and completion labels are the tokens. Rows longer than `max_length` raise an error
+    instead of being truncated.
+22. **Low-VRAM profile uses `max_length: 1280`, not 1024** (plan 14.2). The post-tool rows contain
+    the full system prompt and reach about 1,200 tokens; 1024 would truncate completions. The OOM
+    ladder in RUNPOD.md therefore stops at 1280.
+23. **TRL 0.29 / Transformers 5 compatibility.** `warmup_ratio` is passed as a float
+    `warmup_steps` (the field was removed), `logging_dir` is dropped, models load with `dtype=`.
+    Config kwargs are filtered per installed version. `transformers` is pinned `>=5,<6`.
+24. **Quantization is `auto`:** 4-bit NF4 with double quantization on CUDA; unquantized fp32 on
+    CPU/Apple silicon so the pipeline can be tested locally. The bitsandbytes optimizer is replaced
+    by `adamw_torch` when unquantized. Resolved values (precision, quantization, optimizer,
+    target modules, trainable parameters) are written to `manifest.json`.
+25. **Evaluation is two-stage.** Stage 1 is a free first action. Stage 2 is a teacher-forced
+    post-tool generation (expected first action plus the stored tool result) for every tool
+    scenario, so both variants are scored on one denominator even when tool selection fails.
+    End-to-end pass needs both. The model's own first call is also executed against the scenario's
+    mock chain (`own_tool_call_success_rate`).
+26. **Intent metrics are lenient, format metrics strict.** Action type, tool name and argument
+    metrics decode the JSON leniently (a call with a bad `network` still counts as choosing the
+    tool, and as an unsafe call). `valid_json_rate` and `valid_action_schema_rate` use the
+    production parser. The plan's "Valid action JSON rate" target is checked against the stricter
+    schema rate.
+27. **Numeric consistency** allows numbers from the tool result, protocol constants (40, 64 for
+    hex lengths) and numbers the user typed (for example a memo "invoice 1042"). Hex strings and
+    ERC-681 URIs are ignored. "Post-tool factual consistency" in the target table is the all-checks
+    `post_tool_pass_rate`.
+28. **Evaluation is mock-only and refuses to run on a modified test file** (SHA-256 compared with
+    `MANIFEST.json`). Re-running an evaluation resumes from saved predictions; a different
+    model, adapter fingerprint, test file, prompt or generation config for the same run id is
+    refused.
+29. **Checkpoint selection** uses `load_best_model_at_end` on validation loss. Evaluating the
+    top-two checkpoints structurally is a manual step (`--adapter-path .../checkpoint-N`).
+30. **Smoke runs go to `artifacts/smoke/`**, so `make eval-adapter` (newest run in
+    `artifacts/models/`) never picks one up. The post-train check reloads the adapter and
+    generates once, and records whether the output parsed; only a crash fails the run, because a
+    2-step adapter cannot be expected to emit valid actions.
+31. **`.env` is exported at CLI start** (`python-dotenv`) so `HF_HOME`, `TOKENIZERS_PARALLELISM`
+    and `PYTORCH_CUDA_ALLOC_CONF` take effect; pydantic-settings alone does not export them.
+32. **Gradio auth** is Gradio's login form with a session cookie (not HTTP basic). Unauthenticated
+    requests get 401. The UI is stateless and single-turn; one generation runs at a time.
+33. **Sepolia provider** lives in `providers/sepolia.py`. Transient transport errors
+    (timeouts, connection errors) are retried up to 3 times; invalid input, not-found and
+    malformed responses are not. A mined transaction whose receipt is not yet available is reported
+    as `pending` with an assumption note.
+34. **Safety source scan** now ignores method calls named `eval(` (`model.eval()`) and honors a
+    `# safety-allow: <reason>` marker for the two read-only uses of package metadata. The git
+    commit is read from `.git` without spawning a process.
+35. **No LICENSE file** was added; choosing a license is left to the repository owner. The README
+    carries a disclaimer.
+
