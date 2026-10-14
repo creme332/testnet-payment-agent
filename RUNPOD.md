@@ -36,7 +36,8 @@ Delete local results with `make clean-adapters-confirm CONFIRM=yes`.
 
 | Setting | Recommendation |
 |---|---|
-| Template | The current official **RunPod PyTorch** template (any recent CUDA 12.x image). The project installs its own PyTorch with `uv`, so the template only has to provide a driver and `nvidia-smi`. |
+| Template | The current official **RunPod PyTorch** template. The project installs its own PyTorch with `uv`, so the template only has to provide a driver and `nvidia-smi`. |
+| CUDA / driver | The locked PyTorch (`uv.lock`, torch 2.14.1) ships **CUDA 13** libraries, so the Pod's **driver must support CUDA 13** (NVIDIA driver 580 or newer). In RunPod's deploy filters pick CUDA 13.x. A CUDA 12.x-only driver gives `torch.cuda.is_available() == False`. |
 | GPU | **16 GB or more** for Qwen3-1.7B QLoRA (RTX A4000/A5000/4090, L4, A40...). bf16 support (Ampere or newer) is preferred; fp16 is used automatically otherwise. |
 | Volume disk | **40 GB**, mounted at `/workspace` (persistent). |
 | Container disk | 20 GB (ephemeral; nothing important lives here). |
@@ -98,7 +99,7 @@ The script is idempotent. It checks `nvidia-smi`, installs `uv` if absent, creat
 directories, runs `uv sync --extra ml --extra ui`, import-checks every package, runs a CUDA matmul,
 fetches only the tokenizer/config of Qwen3-1.7B to confirm the non-thinking chat template, and runs
 `payment-agent doctor --require-gpu`. It stops at the first failure. If `torch.cuda.is_available()`
-is false the Pod's driver is too old for the bundled CUDA wheels; pick another template or region.
+is false the Pod's driver is too old for the CUDA 13 wheels; pick a Pod that supports CUDA 13.
 
 Edit `.env` if needed. Keep `HF_HOME` on `/workspace`. For the UI also set `GRADIO_USERNAME` and
 `GRADIO_PASSWORD`.
@@ -235,7 +236,7 @@ only copy. Do not commit adapters to git; the base model can be re-downloaded, a
 | Symptom | Likely cause and fix |
 |---|---|
 | `nvidia-smi not found` | Not a GPU Pod. |
-| `torch.cuda.is_available() is False` | Driver older than the CUDA wheels need; choose another template/region. |
+| `torch.cuda.is_available() is False` | Driver too old for the CUDA 13 wheels (needs driver 580+); pick a Pod that supports CUDA 13. |
 | `4-bit loading (bitsandbytes) requires a CUDA GPU` | Config forces `quantization: 4bit` on a machine without CUDA. Use `auto`. |
 | `RowTooLongError: row ... above max_length` | `max_length` is below the longest example (about 1,200 tokens). Keep at least 1280. |
 | `... does not match MANIFEST.json (test set must not change)` | `make data` was run with a different seed or the generator changed. Re-run `make data` from a clean checkout; never edit the test file. |
